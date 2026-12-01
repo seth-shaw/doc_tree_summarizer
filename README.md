@@ -38,6 +38,8 @@ Use `--skim` for a quicker first-look summary of each sampled document. It summa
 
 Progress is logged to stderr by default with timestamps: the current directory and file, hashing and extraction stages, extractor attempts, cache hits, model name, chunk counts, reduction rounds, and completion times. Operations taking longer than 60 seconds print a "Still working" message with the active path and elapsed time, repeated every 60 seconds. Ollama retries are logged, and the final message includes processed file, failure, and completed directory counts. Add `--verbose` for debug logging. To keep a log while watching progress, append `2>&1 | tee summarizer.log` to your command.
 
+Convert a saved progress log into a tab-delimited report with `python scripts/log_to_tsv.py summarizer.log -o metrics.tsv`. The report includes one row per file or directory. Cached extraction and model calls have no recorded duration and are left blank; timings from repeated runs in one log are accumulated by path.
+
 ## How the hierarchy works
 
 At the default sample level of 100, every supported file is extracted and summarized. Each directory is summarized from **only its immediate file inventory (filenames, detected MIME types, and summaries for sampled files) and immediate subdirectory summaries**, not from all descendant source text. Directories are processed bottom-up. For long inputs, chunk summaries are recursively reduced so the model receives bounded text.
