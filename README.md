@@ -7,12 +7,10 @@ A resumable, bottom-up document summarizer using text extraction and local-AI ge
 1. Install [uv](https://docs.astral.sh/uv/), [Docker Desktop](https://www.docker.com/products/docker-desktop/), [Ollama](https://ollama.com/download/mac/), and [Tesseract](https://github.com/tesseract-ocr/tesseract). On macOS with Homebrew, use `brew install tesseract`; install additional language data packages as needed.
 2. Start Docker Desktop and download the Tika image: `docker compose pull`. Tesseract runs locally; no OCR container or OCRmyPDF installation is needed.
 3. Download local models: `ollama pull qwen3:14b`, `ollama pull qwen3:32b`, and `ollama pull qwen2.5vl:3b` (or the model set in `extraction.image.model`).
-4. In this directory, install and pin Python 3.12, then sync dependencies:
+4. In this directory, sync the dependencies:
 
    ```bash
-   uv python install 3.12
-   uv python pin 3.12
-   uv sync --python 3.12 --extra docling
+   uv sync --locked --extra docling
    ```
 
    The supplied `config.yaml` uses Docling for supported document and image formats. For an installation without Docling, set `extraction.docling.enabled: false` and route PDFs to Tika; the built-in extractor does not support PDFs.
@@ -62,7 +60,7 @@ Tika is served at `http://127.0.0.1:9998`; Ollama at `http://127.0.0.1:11434`. N
 
 ## Caching
 
-The SQLite database caches extraction, document summary and directory summary stages separately. Cache keys incorporate source contents, configuration, prompts and model names. Restarting an interrupted run reuses successful cached results. Failed files appear in the report and are excluded from parent syntheses.
+The SQLite database caches extraction, document summary and directory summary stages separately. Cache keys incorporate source contents, configuration, prompts and model names. Restarting an interrupted run reuses successful cached results. Failed files appear in the report; their summaries are excluded from parent syntheses, but their filenames and detected MIME types remain in the directory inventory.
 
 Inspect the `cache_entries` view to see each key's absolute source path, filename (or directory name), model, and summary part (chunk or reduction group):
 
@@ -76,7 +74,7 @@ Extraction rows have a NULL model because extraction does not use a summarizatio
 
 ## Output
 
-The output HTML renders summary Markdown as headings, lists, emphasis, tables, links, and code blocks. It includes the processing runtime. Filenames, warnings, and raw HTML in summaries are escaped; unsafe link schemes and embedded images are disabled. The report has no external assets or JavaScript dependencies.
+The output HTML renders summary Markdown as headings, lists, emphasis, tables, links, and code blocks. It includes the processing runtime. Filenames, warnings, and raw HTML in summaries are escaped; unsafe link schemes and embedded images are disabled. The report is self-contained, with no external assets or JavaScript dependencies; its expand and collapse controls use inline JavaScript.
 
 ## Safety and privacy
 
@@ -91,4 +89,4 @@ Do not expose the Tika service to the network; do not process untrusted document
 - The pipeline is sequential by design (one Ollama request at a time). It does not yet include a parallel OCR worker pool or a progress dashboard.
 - A single huge model summary may be truncated during reduction to stay within the configured input budget. For high-stakes work, audit the result and increase budgets as appropriate.
 - A directory with failed descendants may still have a successful parent summary; the report marks failures and warnings at the affected level.
-- Pin container image digests and commit `uv.lock` and `.python-version` for reproducible deployments. After syncing dependencies, use `uv sync --locked --python 3.12 --extra docling` to install without updating the lockfile.
+- For reproducible deployments, pin container image digests and use the committed `uv.lock`; `uv sync --locked --extra docling` installs the locked dependencies without updating the lockfile.
